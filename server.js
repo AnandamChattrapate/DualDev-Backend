@@ -20,6 +20,7 @@ import { PhraseRouter } from "./routes/PhraseRouter.js"
 import insightsRoutes from './routes/insightsRoutes.js'
 import matchmakingRedis from './config/matchmakingRedis.js'
 import { registerSocketHandlers } from './socket/registerSocketHandlers.js'
+import { finishExpiredMatches } from './handlers/matchEndHandler.js'
 import { recordSnapshot } from './services/insightsService.js'
 
 config()
@@ -44,10 +45,10 @@ setInterval(async () => {
   }
 }, 15_000)
 
-// Remove match IDs from the active set once their TTL passes
+// Finish matches whose time ran out without a browser reporting the end
 setInterval(async () => {
   try {
-    await redis.zremrangebyscore('active_matches', '-inf', Date.now())
+    await finishExpiredMatches(io)
   } catch (err) {
     console.error('Match cleanup error:', err.message)
   }

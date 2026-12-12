@@ -148,6 +148,23 @@ export const handleMatchEnded = async ({ matchId, playerData, io }) => {
   }
 }
 
+// Accepted matches keep their Redis state for 10 minutes past endsAt; ranked
+// matches nobody accepted keep it for 60s. Waiting 90s lets browsers report
+// first and guarantees an unaccepted match has no state left to save.
+const EXPIRED_MATCH_DELAY_MS = 90_000
+
+// Finishes matches whose time ran out without any browser sending match_ended
+// (both players left). handleMatchEnded's lock skips the ones already reported.
+export const finishExpiredMatches = async (io) => {
+  const ids = await matchmakingRedis.zrangebyscore('active_matches', '-inf', Date.now() - EXPIRED_MATCH_DELAY_MS)
+  await Promise.all(ids.map(async (matchId) => {
+    // zrem returns 1 for one caller only, so overlapping sweeps can't share a match
+    if (await matchmakingRedis.zrem('active_matches', matchId)) {
+      await handleMatchEnded({ matchId, io })
+    }
+  }))
+}
+
 // Authoritative final per-player stats, keyed by userId, so the result screen
 // doesn't have to rely on live socket events it may have missed (reload, late
 // join, dropped connection), a client-side rating snapshot that can drift
