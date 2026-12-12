@@ -39,7 +39,7 @@ export const createMatchState = async ({ matchId, playerA, playerB, problem }) =
       timeTaken:       null,
     },
     problem: {
-      id:         problem?.id || null,
+      id:         problem?.id || problem?._id || null,
       title:      problem?.title || "",
       difficulty: problem?.difficulty || "Easy",
     },
