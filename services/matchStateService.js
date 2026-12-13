@@ -153,9 +153,11 @@ export const updatePlayerSubmission = async ({ matchId, userId, testsPassed, tot
 // match-end "compute once" lock, or the loser's data is silently dropped.
 export const mergePlayerData = async ({ matchId, userId, code, language, testsPassed, submissionCount, aiUsageCount }) => {
   return withMatchLock(matchId, (matchState) => {
-    const player = matchState.playerA.userId === userId ? matchState.playerA : matchState.playerB
-    if (code !== undefined)        player.code = code
-    if (language !== undefined)    player.language = language
+    const player = [matchState.playerA, matchState.playerB].find((p) => p.userId === userId)
+    if (!player) return
+    // null must not erase the code kept from an earlier submission
+    if (code != null)              player.code = code
+    if (language != null)          player.language = language
     // Same best-not-latest rule as updatePlayerSubmission — don't let a
     // client-reported final snapshot regress a score already recorded from
     // an earlier, better judged submission.

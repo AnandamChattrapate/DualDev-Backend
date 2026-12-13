@@ -1,6 +1,7 @@
 import exp from "express";
 import submissionQueue from "../producers/submissionQueue.js";
 import { v4 as uuidv4 } from "uuid"; // npm install uuid
+import { mergePlayerData } from "../services/matchStateService.js";
 
 export const SubmissionRouter = exp.Router();
 
@@ -22,6 +23,12 @@ SubmissionRouter.post("/", async (req, res) => {
       matchId,     // ← was missing
       userId,      // ← was missing
     });
+
+    // Keep the code for the AI judge: a player who leaves never sends match_ended
+    if (matchId) {
+      mergePlayerData({ matchId, userId, code, language })
+        .catch((err) => console.error("save submitted code error:", err.message));
+    }
 
     return res.status(200).json({
       success: true,

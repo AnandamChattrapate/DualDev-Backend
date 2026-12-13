@@ -78,6 +78,7 @@ export const fetchMatchResult = async (req, res, next) => {
     }
 
     // Authorize against whichever source we have.
+    const docPlayerId  = (i) => doc?.players?.[i]?.user?._id?.toString() ?? null
     const docPlayerIds = (doc?.players || []).map((p) => p.user?._id?.toString()).filter(Boolean)
     const authorized = (state && requirePlayer(state, userId)) || docPlayerIds.includes(userId)
     if (!authorized) {
@@ -125,7 +126,10 @@ export const fetchMatchResult = async (req, res, next) => {
       result: {
         finished:   true,
         winner:     doc?.winner ?? state?.winner ?? null,
-        aiReview:   doc?.aiReview ?? null,
+        // Stored in A, B order; lets the client show usernames for "Player A/B"
+        aiReview:   doc?.aiReview
+          ? { ...doc.toObject().aiReview, playerAId: docPlayerId(0), playerBId: docPlayerId(1) }
+          : null,
         startedAt:  doc?.startedAt  ?? (state?.startedAt  ? new Date(state.startedAt)  : null),
         finishedAt: doc?.finishedAt ?? (state?.finishedAt ? new Date(state.finishedAt) : null),
         players,

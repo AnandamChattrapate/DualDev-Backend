@@ -23,6 +23,9 @@ Scoring criteria, in order of importance:
 3. Faster solve time is better
 4. Code quality and efficiency
 
+Always write "Player A" and "Player B" in full, never just "A" or "B".
+If a player's code is unavailable, say so and judge them on their test results. Do not say they submitted nothing.
+
 Respond ONLY with valid JSON in this exact format, no markdown fences, no extra text:
 {
   "winner": "playerA" or "playerB" or "draw",
@@ -64,6 +67,9 @@ const callJudgeAI = async ({ prompt }) => {
   return completion.choices[0]?.message?.content || ""
 }
 
+const codeForPrompt = (p) =>
+  p.code || (p.submissionCount > 0 ? "Submitted, but the code is unavailable" : "No code submitted")
+
 export const judgeMatch = async ({ playerA, playerB, problem }) => {
   /* Neither player got a single test case green — there is nothing to
      separate them on, so this is a draw by definition. Decided here rather
@@ -91,7 +97,7 @@ Player A:
 - Submissions: ${playerA.submissionCount}
 - Time Taken: ${playerA.timeTaken ? playerA.timeTaken + "s" : "did not solve"}
 - Code:
-${playerA.code || "No code submitted"}
+${codeForPrompt(playerA)}
 
 Player B:
 - Language: ${playerB.language || "unknown"}
@@ -99,7 +105,7 @@ Player B:
 - Submissions: ${playerB.submissionCount}
 - Time Taken: ${playerB.timeTaken ? playerB.timeTaken + "s" : "did not solve"}
 - Code:
-${playerB.code || "No code submitted"}`
+${codeForPrompt(playerB)}`
 
     const response = await callJudgeAI({ prompt })
 
